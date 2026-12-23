@@ -55,7 +55,7 @@ export function createBrowserAccess(secret, now = Date.now) {
 // Only the explicitly trusted ChatGPT UI ancestors can embed a signed-in browser.
 // The browser itself remains session-protected and all state-changing routes
 // enforce same-origin requests.
-const EMBED_ANCESTORS = "'self' https://chatgpt.com https://chat.openai.com https://*.web-sandbox.oaiusercontent.com";
+const EMBED_ANCESTORS = "'self' https://chatgpt.com https://chat.openai.com https://*.web-sandbox.oaiusercontent.com https://claude.ai https://b24062e53cfb5300e9b169bdfc922e5b.claudemcpcontent.com https://bd336c8c8c2db0431f889000419e3619.claudemcpcontent.com https://b83caf37887334e7899e7bd81e779754.claudemcpcontent.com";
 
 const viewerHtml = `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Browser Bersama Safara</title><style>body{margin:0;background:#101827;color:#eef3ff;font:14px system-ui}header{height:56px;display:flex;align-items:center;gap:10px;padding:0 16px}strong{margin-right:auto}button{padding:9px 13px;border:1px solid #506080;border-radius:8px;background:#23334d;color:white;cursor:pointer}button[aria-pressed=true]{background:#315fe8}iframe{display:block;border:0;width:100%;height:calc(100dvh - 86px)}footer{height:30px;text-align:center;color:#b9c7df;font-size:12px}#status{margin-left:8px}</style>
