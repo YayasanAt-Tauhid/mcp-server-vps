@@ -56,6 +56,7 @@ import {
   assertAgentBoardWorkspaceMapping
 } from './agent-board.js';
 import { toolJson } from './tool-json.js';
+import { createTokenVerifier, parseClientTokens, parseTtlSeconds } from './auth-tokens.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -1389,6 +1390,13 @@ async function sshAgentBoardWorkflow(connectionId, action, args) {
 // Auth & rate limiting
 const authCodes = new Map();
 const accessTokens = new Map();
+const OAUTH_TOKEN_TTL_SECONDS = parseTtlSeconds(process.env.OAUTH_TOKEN_TTL_SECONDS);
+const verifyToken = createTokenVerifier({
+  staticToken: MCP_TOKEN,
+  clients: parseClientTokens(process.env.MCP_CLIENT_TOKENS),
+  accessTokens,
+  ttlSeconds: OAUTH_TOKEN_TTL_SECONDS
+});
 const failedAttempts = new Map();
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
@@ -2398,16 +2406,14 @@ if (cliArgs.includes('--http')) {
     stored.used = true;
     const access_token = crypto.randomBytes(32).toString('hex');
     accessTokens.set(access_token, { created: Date.now() });
-    res.json({ access_token, token_type: 'Bearer', expires_in: 86400 });
+    res.json({ access_token, token_type: 'Bearer', expires_in: OAUTH_TOKEN_TTL_SECONDS });
   });
 
   function authMiddleware(req, res, next) {
     if (req.path === '/health' || req.path === '/upload-ui' || req.path === '/upload-file' || req.path.startsWith('/oauth') || req.path.startsWith('/.well-known')) return next();
     const authHeader = req.headers['authorization'] || '';
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : (req.query.token || '');
-    const tokenData = accessTokens.get(token);
-    if (tokenData) return next();
-    if (token === MCP_TOKEN) return next();
+    if (verifyToken(token)) return next();
     return res.status(401)
       .set('WWW-Authenticate', `Bearer realm="${BASE_URL}", authorization_uri="${BASE_URL}/oauth/authorize", resource_metadata="${BASE_URL}/.well-known/oauth-protected-resource"`)
       .json({ error: 'unauthorized', resource_metadata: `${BASE_URL}/.well-known/oauth-protected-resource` });
